@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="sfml-conways-game/sfml-conways-game.vcxproj" Id="24edcd55-7344-4682-a876-de8caa8d2377" />
+</Solution>

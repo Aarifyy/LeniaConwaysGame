@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Lenia.vcxproj" Id="9e9abfe8-9e96-4403-8802-b11c5eaaa371" />
+</Solution>
