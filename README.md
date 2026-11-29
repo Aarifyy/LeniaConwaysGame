@@ -33,23 +33,21 @@ a continuous version of Game of Life where cells hold
 values from 0 to 1 and update through a convolution kernel and growth
 function, producing creatures that move.
 
+[IN PRODUCTION]
+
 ## How it works
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
 
 ## Performance
 | Version | Grid | Time per step |
 |---|---|---|
-| Naive CPU | 256×256 | [x] ms |
+| Naive CPU | 256×256 | not checked. ms |
 (GPU versions coming: OpenMP, CUDA, HIP)
-
-## Controls
-- [Click: toggle cell]
-- [Space: pause/play]
 
 ## Building
 - Windows, Visual Studio 2022 or later
-- SFML 3: [how you installed it]
-- Open `Lenia/Lenia/Lenia.slnx` and build
+- SFML 3: Check https://www.sfml-dev.org/tutorials/3.1/getting-started/visual-studio/#creating-and-configuring-an-sfml-project all that is required is the window and graphic libraries
+- Open `Lenia/Lenia/Lenia.slnx` and build or look through the tags to see previous versions like larger than life and primordia.
 
 ## Credits
 - Lenia: Bert Wang-Chak Chan, "Lenia: Biology of Artificial Life" (2019)
