@@ -39,9 +39,11 @@ function, producing creatures that move.
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
 
 ## Performance
+This is for when the lenia side is finished and as I introduce more pixels the program will slow down and will require optimisations and some GPU programming.
+
 | Version | Grid | Time per step |
 |---|---|---|
-| Naive CPU | 256×256 | not checked. ms |
+| Naive CPU | 256×256 | [x] ms |
 (GPU versions coming: OpenMP, CUDA, HIP)
 
 ## Building
@@ -51,3 +53,4 @@ I use SFML, for the window and the drawing. First I get a texture of a certain s
 
 ## Credits
 - Lenia: Bert Wang-Chak Chan, "Lenia: Biology of Artificial Life" (2019)
+- The guide to understanding the concepts: https://colab.research.google.com/github/OpenLenia/Lenia-Tutorial/blob/main/Tutorial_From_Conway_to_Lenia.ipynb#scrollTo=SSjGDX6drFcD
