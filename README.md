@@ -1,11 +1,15 @@
-# Cellular Automata: Game of Life & Lenia
+# Cellular Automata: Conway's Game of Life & Lenia
 
 C++ simulations of artificial life, built with SFML 3.
 
-![Lenia demo](images/lenia.gif)
-
 ## Projects
 ### Conway's Game of Life
+
+
+![Conways demo](images/ConwaysGame.gif)
+
+Gliders in the gif may seem to not be moving properly as the gif only got a frame for every 4 ticks that happened in the simulation (I think)
+
 A simple artifical life form governed by 4 simple rules, this game is ran on a grid.
 Rules: 
 1. Death by underpopulation, if the surrounding cells of an alive cell is less than 2 then it will die. 
@@ -13,14 +17,24 @@ Rules:
 3. Survival, if the surrounding cells of an alive cell is 2 or 3 then this cell will live on to the next generation.
 4. Birth, if an dead/empty cell has exactly 3 surrounding alive cells then a new cell will be born in that empty cell.
 
+### Larger than Life
+A generalised version of Conways game of life which uses a kernel of radius 5, this means it has 121 cells, and the centre cell contributes to its weight unlike the kernal for Conways Game of life. Makes it more demanding as the convolution requires more steps and the output is pretty slow without clear any optimisations. The growth function is also different to the growth function of that in Conway's Game of life. This results in different and more complex life forms. below is a demo starting with random cells on a 256x256 grid.
+
+![Ltl Demo](images/LargerThanLife.gif)
+
+### Primordia
+
+Another generalised version of Conways game of life, which uses the original kernal of radius 1, but the growth function is different and this version supports multiple states. as more states are available I cant just use white and black cells but instead introduced cold and warm, where the colder colours represent the lower states like 0 and warm represents the max state, to get any state in between I first convert the colour from RGB to HSV to lerp the colours (hsv lerp gives it a more visual pattern unlike rgb lerp which interpolates straight from one colour to the other) from the cold colour to the warm colour. all cells usually die if the simulation only supports less than 7 states (found out by testing it by exhaustion), where at 7 states you will start to maintain the life (its mostly static) and beyond that you start to get more complex patterns up until a certain point where it just looks saturated, if you increase the states to like 150 it starts to look like crying obsidian (from minecraft) a little bit if you pick the right colours for warm and cold (extremely dark purple for cold and violet for warm). 
+
+![Primordia Demo](images/Primordia.gif)
+
 ### Lenia
 a continuous version of Game of Life where cells hold
 values from 0 to 1 and update through a convolution kernel and growth
 function, producing creatures that move.
 
 ## How it works
-[3–4 short bullets in your own words: the grid, the kernel/convolution,
-the growth function, drawing via a pixel buffer and one texture.]
+I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
 
 ## Performance
 | Version | Grid | Time per step |

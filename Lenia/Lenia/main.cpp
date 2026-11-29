@@ -2,18 +2,33 @@
 #include <cstdlib>
 #include <math.h>
 #include <algorithm>
+#include <utility>
+#include "customUtilities.h"
 #include <SFML/Graphics.hpp>
 
 
 //add a convolution with a kernal, size of k should always be (2r + 1)^2
-int radius{ 5 };
-//std::vector<float> kernel = { 1.f,1.f,1.f,1.f,0.f,1.f,1.f,1.f,1.f };
-std::vector<float> kernel((2 * radius + 1) * (2 * radius + 1), 1.f);
+int radius{ 1 };
+std::vector<float> kernel = { 1.f,1.f,1.f,1.f,0.f,1.f,1.f,1.f,1.f };
+//std::vector<float> kernel((2 * radius + 1) * (2 * radius + 1), 1.f);
+
+float states{ 100 };
+//Constant colours
+constexpr std::uint8_t COLD_C[4]{ 1, 0, 1, 255 };
+constexpr std::uint8_t WARM_C[4]{ 255, 0, 255, 255 };
 
 //mod, only exists because cpp % doesnt wrap -1 to b - 1
 constexpr int mod(int a, int b) {
     int r = a % b;
     return r < 0 ? r + b : r;
+}
+
+//linearly interpolate the value of the start position to the end position, step is from 0 - 1
+template<typename T>
+constexpr T lerp(T start, T end, float step)
+{
+    step = std::clamp(step, 0.f, 1.f);
+    return start + static_cast<T>(static_cast<float>(end - start) * step);
 }
 
 //edit a pixel in the texture
@@ -36,29 +51,27 @@ void randomisePopulation(std::vector<float>& cells)
 {
     for (int i{}; i < cells.size(); i++)
     {
-        cells[i] = rand() % 2; //random number 0 or 1, for now its just dead and alive
+        cells[i] = rand() % static_cast<int>(states); //random number 0 or 1, for now its just dead and alive
     }
 }
 
 //paint the population onto the texture, the 
 void paintPopulation(std::vector<float>& cells, std::vector<std::uint8_t>& pixels)
 {
+    const std::array<float, 3> cold_hsv{ RGBtoHSV(COLD_C[0], COLD_C[1], COLD_C[2]) };
+    const std::array<float, 3> warm_hsv{ RGBtoHSV(WARM_C[0], WARM_C[1], WARM_C[2]) };
     //should be exaclty 4x the amount of values in pixels than in cells
     for (int i{}; i < cells.size(); i++)
     {
-        if (cells[i] == 1.0f)
-        {
-            pixels[4 * i] = 255; //makes it greyish
-            pixels[4 * i + 1] = 255;
-            pixels[4 * i + 2] = 255;
-            pixels[4 * i + 3] = 30;
-        }
-        else {
-            pixels[4 * i] = 255; //makes it white
-            pixels[4 * i + 1] = 255;
-            pixels[4 * i + 2] = 255;
-            pixels[4 * i + 3] = 255;
-        }
+        float step{ cells[i] / states };
+        std::array<float, 3> currentColourHSV{ lerp(cold_hsv[0], warm_hsv[0], step), lerp(cold_hsv[1], warm_hsv[1], step), lerp(cold_hsv[2], warm_hsv[2], step) };
+        auto[red, green, blue]{ HSVtoRGB(currentColourHSV[0],currentColourHSV[1],currentColourHSV[2]) };
+
+
+        pixels[4 * i] = red;
+        pixels[4 * i + 1] = green;
+        pixels[4 * i + 2] = blue;
+        pixels[4 * i + 3] = 255;
     }
 }
 
@@ -93,7 +106,7 @@ float getNeighbours(int index, std::vector<float>& cells, sf::Texture& texture)
 float growth(float neighbours) 
 {
     //return 0 + (neighbours == 3.f) - ((neighbours < 2.f) || (neighbours > 3.f));
-    return 0 + (neighbours >= 34.f && neighbours <= 46.f) - ((neighbours < 34.f || neighbours > 58.f));
+    return 0 + (neighbours >= 20.f && neighbours <= 24.f) - ((neighbours <= 18.f || neighbours >= 32.f));
 }
 
 void nextGeneration(std::vector<float>& cells, sf::Texture& texture)
@@ -102,19 +115,8 @@ void nextGeneration(std::vector<float>& cells, sf::Texture& texture)
     for (int i{}; i < cells.size(); i++)
     {
         float neighbours{ getNeighbours(i, cells, texture) };
-        /* 
-        if (neighbours < 2.f) {
-            write[i] = 0.f;
-        }
-        else if (neighbours == 3.f) {
-            write[i] = 1.f;
-        }
-        else if (neighbours > 3.f) {
-            write[i] = 0;
-        }
-        */
         write[i] += growth(neighbours);
-        write[i] = std::clamp(write[i], 0.f, 1.f);
+        write[i] = std::clamp(write[i], 0.f, states);
     }
 
     cells = write;
