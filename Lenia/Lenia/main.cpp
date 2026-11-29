@@ -1,6 +1,12 @@
 #include <iostream>
 #include <cstdlib>
+#include <math.h>
 #include <SFML/Graphics.hpp>
+
+
+//add a convolution with a kernal, size of k should always be (2r + 1)^2
+int radius{ 1 };
+std::vector<float> kernal = { 1.f,1.f,1.f,1.f,0.f,1.f,1.f,1.f,1.f };
 
 //mod, only exists because cpp % doesnt wrap -1 to b - 1
 constexpr int mod(int a, int b) {
@@ -55,17 +61,28 @@ void paintPopulation(std::vector<float>& cells, std::vector<std::uint8_t>& pixel
 }
 
 
-float getNeighbours(int i, std::vector<float>& cells, sf::Texture& texture)
+float getNeighbours(int index, std::vector<float>& cells, sf::Texture& texture)
 {
     sf::Vector2f size{ texture.getSize() };
     int length{ static_cast<int>(size.x) };
     int height{ static_cast<int>(size.y) };
     //convert to 2D rather than 1D to allow wrapping of cells so its practically in an "infinite" space
-    int x{ i % length };
-    int y{ i / length };
+    int x{ index % length };
+    int y{ index / length };
+    /*
     float neighbours{ cells[(mod( y - 1, height) * length) + mod( x - 1, length)] + cells[(mod( y - 1, height) * length) + x] + cells[(mod( y - 1, height) * length) + mod( x + 1, length)]
                  + cells[(y * length) + mod( x - 1, length)] + cells[(y * length) + mod( x + 1, length)]
                  + cells[(mod( y + 1, height) * length) + mod( x - 1, length)] + cells[(mod( y + 1, height) * length) + x] + cells[(mod( y + 1, height) * length) + mod( x + 1, length)] };
+    */
+    //Replaced with convolution with a kernal
+    float neighbours{};
+    int kernalDim{ 2 * radius + 1 };
+    for (int i{}; i < kernal.size(); i++)
+    {
+        int xoffset{ (i % kernalDim) - radius }; //find offset for current value
+        int yoffset{ (i / kernalDim) - radius };
+        neighbours += kernal[i] * cells[mod(y + yoffset, height) * length + mod(x + xoffset, length)];
+    }
 
     return neighbours;
 }
