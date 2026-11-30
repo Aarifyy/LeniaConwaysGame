@@ -26,6 +26,8 @@ A generalised version of Conways game of life which uses a kernel of radius 5, t
 
 Another generalised version of Conways game of life, which uses the original kernal of radius 1, but the growth function is different and this version supports multiple states. as more states are available I cant just use white and black cells but instead introduced cold and warm, where the colder colours represent the lower states like 0 and warm represents the max state, to get any state in between I first convert the colour from RGB to HSV to lerp the colours (hsv lerp gives it a more visual pattern unlike rgb lerp which interpolates straight from one colour to the other) from the cold colour to the warm colour. all cells usually die if the simulation only supports less than 7 states (found out by testing it by exhaustion), where at 7 states you will start to maintain the life (its mostly static) and beyond that you start to get more complex patterns up until a certain point where it just looks saturated, if you increase the states to like 150 it starts to look like crying obsidian (from minecraft) a little bit if you pick the right colours for warm and cold (extremely dark purple for cold and violet for warm). 
 
+Optimised the reading and writing to the cells by instead of passing a vector by reference into a function to copy that to another vector to edit that and then after editing, copy that back to the cells I start by keeping 2 vectors at all times as initialising vectors and copying values around takes a toll. Instead of reading from a vector I read from a vector pointer which points at one of the vectors that contains the cells information to then switch the adress its pointing to every tick so no vectors are being created and discarded every frame.
+
 ![Primordia Demo](images/Primordia.gif)
 
 ### Lenia
@@ -53,4 +55,4 @@ This is for when the lenia side is finished and as I introduce more pixels the p
 
 ## Credits
 - Lenia: Bert Wang-Chak Chan, "Lenia: Biology of Artificial Life" (2019)
-- The guide to understanding the concepts: https://colab.research.google.com/github/OpenLenia/Lenia-Tutorial/blob/main/Tutorial_From_Conway_to_Lenia.ipynb#scrollTo=SSjGDX6drFcD
+- The guide to understanding the concepts: https://colab.research.google.com/github/OpenLenia/Lenia-Tutorial/blob/main/Tutorial_From_Conway_to_Lenia.ipynb

@@ -6,20 +6,22 @@
 #include "customUtilities.h"
 #include <SFML/Graphics.hpp>
 
-
+//------------------------CONSTANTS-------------------------------------------------------
 //add a convolution with a kernal, size of k should always be (2r + 1)^2
-int radius{ 1 };
-std::vector<float> kernel = { 1.f,1.f,1.f,1.f,0.f,1.f,1.f,1.f,1.f };
+constexpr int radius{ 1 };
+constexpr int kernelSize{ (2 * radius + 1) * (2 * radius + 1) };
+std::array<float, kernelSize> kernel = {1.f,1.f,1.f,1.f,0.f,1.f,1.f,1.f,1.f};
 //std::vector<float> kernel((2 * radius + 1) * (2 * radius + 1), 1.f);
-
-float states{ 100 };
+float states{ 12 };
 //Constant colours
-constexpr std::uint8_t COLD_C[4]{ 1, 0, 1, 255 };
-constexpr std::uint8_t WARM_C[4]{ 255, 0, 255, 255 };
+constexpr std::uint8_t COLD_C[4]{ 68,1, 84, 255 };
+constexpr std::uint8_t WARM_C[4]{ 253, 231, 36, 255 };
+
+//----------------------------------------------------------------------------------------
 
 //mod, only exists because cpp % doesnt wrap -1 to b - 1
 constexpr int mod(int a, int b) {
-    int r = a % b;
+    const int r{ a % b };
     return r < 0 ? r + b : r;
 }
 
@@ -31,6 +33,23 @@ constexpr T lerp(T start, T end, float step)
     return start + static_cast<T>(static_cast<float>(end - start) * step);
 }
 
+//function to normalise kernel
+constexpr void normaliseKernel(std::array<float, kernelSize>& arr)
+{
+    float sum{};
+    for (int i{}; i < kernelSize; i++)
+    {
+        sum += arr[i];
+    }
+
+    sum *= states;
+
+    for (int i{}; i < kernelSize; i++)
+    {
+        arr[i] /= sum;
+    }
+}
+
 //edit a pixel in the texture
 void editPixel(int px, int py, std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha, std::vector<std::uint8_t>& pixels, sf::Texture& texture)
 {
@@ -38,7 +57,7 @@ void editPixel(int px, int py, std::uint8_t red, std::uint8_t green, std::uint8_
     if (px >= 0 && px < (int)textureSize.x && py >= 0 && py < (int)textureSize.y
         && sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
     {
-        int i = (py * textureSize.x + px) * 4;
+        const int i = (py * textureSize.x + px) * 4;
         pixels[i] = red;
         pixels[i + 1] = green;
         pixels[i + 2] = blue;
@@ -76,14 +95,14 @@ void paintPopulation(std::vector<float>& cells, std::vector<std::uint8_t>& pixel
 }
 
 
-float getNeighbours(int index, std::vector<float>& cells, sf::Texture& texture)
+float getNeighbours(int index, std::vector<float>* cellsPtr, sf::Texture& texture)
 {
     sf::Vector2f size{ texture.getSize() };
-    int length{ static_cast<int>(size.x) };
-    int height{ static_cast<int>(size.y) };
+    const int length{ static_cast<int>(size.x) };
+    const int height{ static_cast<int>(size.y) };
     //convert to 2D rather than 1D to allow wrapping of cells so its practically in an "infinite" space
-    int x{ index % length };
-    int y{ index / length };
+    const int x{ index % length };
+    const int y{ index / length };
     /*
     float neighbours{ cells[(mod( y - 1, height) * length) + mod( x - 1, length)] + cells[(mod( y - 1, height) * length) + x] + cells[(mod( y - 1, height) * length) + mod( x + 1, length)]
                  + cells[(y * length) + mod( x - 1, length)] + cells[(y * length) + mod( x + 1, length)]
@@ -91,12 +110,12 @@ float getNeighbours(int index, std::vector<float>& cells, sf::Texture& texture)
     */
     //Replaced with convolution with a kernal
     float neighbours{};
-    int kernalDim{ 2 * radius + 1 };
+    const int kernalDim{ 2 * radius + 1 };
     for (int i{}; i < kernel.size(); i++)
     {
-        int xoffset{ (i % kernalDim) - radius }; //find offset for current value
-        int yoffset{ (i / kernalDim) - radius };
-        neighbours += kernel[i] * cells[mod(y + yoffset, height) * length + mod(x + xoffset, length)];
+        const int xoffset{ (i % kernalDim) - radius }; //find offset for current value
+        const int yoffset{ (i / kernalDim) - radius };
+        neighbours += kernel[i] * (*cellsPtr)[mod(y + yoffset, height) * length + mod(x + xoffset, length)];
     }
 
     return neighbours;
@@ -106,26 +125,37 @@ float getNeighbours(int index, std::vector<float>& cells, sf::Texture& texture)
 float growth(float neighbours) 
 {
     //return 0 + (neighbours == 3.f) - ((neighbours < 2.f) || (neighbours > 3.f));
-    return 0 + (neighbours >= 20.f && neighbours <= 24.f) - ((neighbours <= 18.f || neighbours >= 32.f));
+    return 0 + (neighbours >= 0.2f && neighbours <= 0.25f) - ((neighbours <= 0.18f | neighbours >= 0.33f));
 }
 
-void nextGeneration(std::vector<float>& cells, sf::Texture& texture)
+void nextGeneration(std::vector<float>& cells1, std::vector<float>& cells2, std::vector<float>*& cellsPtr, sf::Texture& texture)
 {
-    std::vector<float> write{cells};
-    for (int i{}; i < cells.size(); i++)
+    //whatever vector is being pointed at in cellsPtr is the one we want to read from so write to the other
+    std::vector<float>* writePtr{ nullptr };
+    if (&cells1 == cellsPtr)
+        writePtr = &cells2;
+    else
+        writePtr = &cells1;
+
+    for (int i{}; i < cells1.size(); i++)
     {
-        float neighbours{ getNeighbours(i, cells, texture) };
-        write[i] += growth(neighbours);
-        write[i] = std::clamp(write[i], 0.f, states);
+        float neighbours{ getNeighbours(i, cellsPtr, texture) };
+        (*writePtr)[i] = (*cellsPtr)[i] + growth(neighbours);
+        (*writePtr)[i] = std::clamp((*writePtr)[i], 0.f, states);
     }
 
-    cells = write;
+    cellsPtr = writePtr; //set the cellsPtr to whatever cells we just written to so other functions can read from it
 }
 
 int main()
 {
+    //normlaise Kernel
+    normaliseKernel(kernel);
+    
+
+    //set up window
     sf::RenderWindow window(sf::VideoMode::getDesktopMode(), "Lenia", sf::State::Fullscreen);
-    window.setFramerateLimit(60);
+    window.setFramerateLimit(120);
 
     sf::Texture texture;
     if (!texture.loadFromFile("assets/256white.png"))
@@ -150,9 +180,12 @@ int main()
 
     std::vector<std::uint8_t> pixels( textureSize.x * textureSize.y * 4, 255);
 
-    std::vector<float> cells(textureSize.x * textureSize.y, 0); //uses float for lenia
-    randomisePopulation(cells);
-    paintPopulation(cells, pixels);
+    std::vector<float> cells1(textureSize.x * textureSize.y, 0); //uses float for lenia
+    std::vector<float> cells2(textureSize.x * textureSize.y, 0); //introduced this so instead of copying cells to another vector and then editing that vector and then copying it back to cells is more demanding
+    std::vector<float>* cellsPtr{ &cells1 };
+
+    randomisePopulation(*cellsPtr);
+    paintPopulation(*cellsPtr, pixels);
 
     texture.update(pixels.data());
 
@@ -172,9 +205,9 @@ int main()
 
         window.clear(sf::Color::Black);
         window.draw(worldSpace);
-        nextGeneration(cells, texture);
+        nextGeneration(cells1, cells2, cellsPtr, texture);
         //the texture is always written with the pixels data on every frame
-        paintPopulation(cells, pixels);
+        paintPopulation(*cellsPtr, pixels);
         texture.update(pixels.data());
         window.display();
     }
