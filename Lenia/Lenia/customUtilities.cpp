@@ -1,6 +1,7 @@
 #include <iostream>
 #include <algorithm>
 #include <array>
+#include "customUtilities.h"
 
 std::array<float, 3> RGBtoHSV(const std::uint8_t red, std::uint8_t green, std::uint8_t blue)
 {
