@@ -21,16 +21,22 @@
     <ClCompile Include="Creatures.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="customUtilities.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Creatures.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="customUtilities.h">
-      <Filter>Source Files</Filter>
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="tinycolormap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="pocketfft_hdronly.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Globals.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

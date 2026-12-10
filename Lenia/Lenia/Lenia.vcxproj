@@ -146,12 +146,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Creatures.cpp" />
-    <ClCompile Include="customUtilities.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Creatures.h" />
     <ClInclude Include="customUtilities.h" />
+    <ClInclude Include="Globals.h" />
+    <ClInclude Include="pocketfft_hdronly.h" />
+    <ClInclude Include="tinycolormap.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
