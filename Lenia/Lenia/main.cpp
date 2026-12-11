@@ -7,7 +7,7 @@ int main()
     window.setFramerateLimit(120);
 
     sf::Texture texture;
-    if (!texture.loadFromFile("assets/65white.png"))
+    if (!texture.loadFromFile("assets/256white.png"))
     {
         std::cout << "Failed to load texture\n";
         std::exit(0);
@@ -28,17 +28,6 @@ int main()
     std::vector<float> kernel(textureSize.x * textureSize.y, 0);
     initialiseKernel(kernel, textureSize);
 
-    for (int i{}; i < kernel.size(); i++)
-    {
-        if (i % textureSize.x == 0)
-            std::cout << '\n';
-        if (kernel[i] == 0)
-            std::cout << "0 ";
-        else
-            std::cout << "1 ";
-    }
-    //std::exit(0);
-
     std::vector<std::complex<float>> kernelF(textureSize.x * textureSize.y, 0);
     complexConvertList(kernel, kernelF);
 
@@ -49,9 +38,9 @@ int main()
     pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, kernelF.data(), kernelF.data(), 1.0f);
 
     std::vector<std::uint8_t> pixels( textureSize.x * textureSize.y * 4, 255);
-    std::vector<float> cells1(textureSize.x * textureSize.y, 0); //uses float for lenia
-    std::vector<float> cells2(textureSize.x * textureSize.y, 0); //introduced this so instead of copying cells to another vector and then editing that vector and then copying it back to cells is more demanding
-    std::vector<float>* cellsPtr{ &cells1 };
+    std::vector<std::complex<float>> cells(textureSize.x * textureSize.y, 0); 
+    std::vector<std::complex<float>> cellsF(kernelF.size(), 0);
+    std::vector<std::complex<float>>* cellsPtr{ &cells };
 
     //randomisePopulation(*cellsPtr);
     placeCreature(*cellsPtr, texture);
@@ -68,7 +57,7 @@ int main()
 
         window.clear(sf::Color::Black);
         window.draw(worldSpace);
-        nextGeneration(cells1, cells2, cellsPtr, texture, kernelF, shape, stride, axes);
+        nextGeneration(cells, cellsF, cellsPtr, textureSize, kernelF, shape, stride, axes);
         //the texture is always written with the pixels data on every frame
         paintPopulation(*cellsPtr, pixels);
         texture.update(pixels.data());

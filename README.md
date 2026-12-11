@@ -74,6 +74,10 @@ I think it looks a lot better than Viridis in my opinion and really looks like t
 
 Used pocketfft (credits below), to do the fast fourier transform to do the convolutions more efficiently going form O(N^2) operations to O(NlogN) which is a drastic improvement in speed as the world space scales to higher sizes.
 
+Added Multiring kernels so if you were to imagine it it would look like ripples in water were the height of the wave is like the weight that number has. This allows for more complex life forms like the Hydrogeminium
+
+![Hydrogeminium](images/hydrogeminium.gif)
+
 ## How it works
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
 
