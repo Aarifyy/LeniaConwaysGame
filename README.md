@@ -2,8 +2,9 @@
 
 C++ simulations of artificial life, Windows and visuals built with SFML 3.
 
-## Projects
+## Project
 
+This README contains information about the stages of implementing lenia starting from the basic Conway's Game of life. The lower you go the more interesting it will be and thank you for reading this!
 Go to the bottom for building instructions and credits.
 
 ### Conway's Game of Life
@@ -77,6 +78,10 @@ Used pocketfft (credits below), to do the fast fourier transform to do the convo
 Added Multiring kernels so if you were to imagine it it would look like ripples in water were the height of the wave is like the weight that number has. This allows for more complex life forms like the Hydrogeminium
 
 ![Hydrogeminium](images/hydrogeminium.gif)
+
+Added Multiple kernels, it would be pretty hard to imagine but lets say we had multiple multiring kernels, thats like dropping multiple pebbles into a lake to create multiple sources of ripples were each one is a kernel (unlike real ripples the kernels are just constant so think of it being a static image of ripples, I hope I'm not being confusing). now with each of these kernels we do a convolution on the world space or the cells whatever you want to call them add all the seperate outputs from each convolution and run it through the growth function to add that output to a total and finally find the mean which is done by dividing by the number of kernels. You then update the cells by the old cells + the mean growth multiplied by the update period. With multiple kernels you can make lifeforms like the fish. I wouldn't call this a fish but I'm not the one to judge or maybe its like a fish moving its entire fishtank.
+
+![Fish](images/fish.gif)
 
 ## How it works
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.

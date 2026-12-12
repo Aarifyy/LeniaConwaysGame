@@ -7,7 +7,7 @@ int main()
     window.setFramerateLimit(120);
 
     sf::Texture texture;
-    if (!texture.loadFromFile("assets/256white.png"))
+    if (!texture.loadFromFile("assets/65white.png"))
     {
         std::cout << "Failed to load texture\n";
         std::exit(0);
@@ -25,21 +25,27 @@ int main()
     worldSpace.setScale({ scale, scale });
 
     //intialise Kernel
-    std::vector<float> kernel(textureSize.x * textureSize.y, 0);
-    initialiseKernel(kernel, textureSize);
-
-    std::vector<std::complex<float>> kernelF(textureSize.x * textureSize.y, 0);
-    complexConvertList(kernel, kernelF);
 
     pocketfft::shape_t shape{ (size_t)textureSize.y, (size_t)textureSize.x };
     pocketfft::stride_t stride{ (ptrdiff_t)(textureSize.y * sizeof(std::complex<float>)), (ptrdiff_t)sizeof(std::complex<float>) };
     pocketfft::shape_t  axes{ 0, 1 };
 
-    pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, kernelF.data(), kernelF.data(), 1.0f);
+    std::vector<std::vector<float>> kernels(creature.kernels.size(), std::vector<float>(textureSize.x * textureSize.y, 0));
+    std::vector<std::vector<std::complex<float>>> kernelsF{};
+    for (const KernelParams& k : creature.kernels)
+    {
+        std::vector<float> kernel(textureSize.x * textureSize.y, 0);
+        initialiseKernel(kernel, textureSize, k);
 
+        std::vector<std::complex<float>> kernelF(kernel.size());
+        complexConvertList(kernel, kernelF);
+        pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, kernelF.data(), kernelF.data(), 1.0f);
+        kernelsF.push_back(std::move(kernelF));
+    }
+    
     std::vector<std::uint8_t> pixels( textureSize.x * textureSize.y * 4, 255);
     std::vector<std::complex<float>> cells(textureSize.x * textureSize.y, 0); 
-    std::vector<std::complex<float>> cellsF(kernelF.size(), 0);
+    std::vector<std::complex<float>> cellsF(textureSize.x * textureSize.y, 0);
     std::vector<std::complex<float>>* cellsPtr{ &cells };
 
     //randomisePopulation(*cellsPtr);
@@ -57,7 +63,7 @@ int main()
 
         window.clear(sf::Color::Black);
         window.draw(worldSpace);
-        nextGeneration(cells, cellsF, cellsPtr, textureSize, kernelF, shape, stride, axes);
+        nextGeneration(cells, cellsF, cellsPtr, textureSize, kernelsF, shape, stride, axes);
         //the texture is always written with the pixels data on every frame
         paintPopulation(*cellsPtr, pixels);
         texture.update(pixels.data());

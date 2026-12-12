@@ -23,15 +23,13 @@ constexpr int mod(int a, int b) {
 }
 
 //multiply lists and the first list is edited, list should be the same size
-void multiplyLists(std::vector<std::complex<float>>& out, std::vector<std::complex<float>>& other)
+void multiplyLists(std::vector<std::complex<float>>& in, std::vector<std::complex<float>>& other, std::vector<std::complex<float>>& out)
 {
-    for (int i{}; i < out.size(); i++)
-    {
-        out[i] *= other[i];
-    }
+    for (int i{}; i < in.size(); i++)
+       out.push_back(in[i] * other[i]);
 }
 
-constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size)
+constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size, const KernelParams& kparams)
 {
     float sum{};
     std::vector<float> arr((2 * radius + 1) * (2 * radius + 1), 0);
@@ -39,11 +37,11 @@ constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size)
     {
         const int x{ i % (2 * radius + 1) };
         const int y{ i / (2 * radius + 1) };
-        float D{ static_cast<float>(sqrt(pow(x - radius, 2) + pow(y - radius, 2))) / radius * rings };
+        float D{ static_cast<float>(sqrt(pow(x - radius, 2) + pow(y - radius, 2))) / radius * kparams.b.size() / kparams.r };
 
-        const int ring{ std::min(static_cast<int>(D), rings - 1) }; //which ripple this cell is in
+        const int ring{ std::min(static_cast<int>(D), static_cast<int>(kparams.b.size() - 1))}; //which ripple this cell is in
         const float posInRing{ D - static_cast<int>(D) };
-        arr[i] = (D < rings) * creature.b[ring] * bell(posInRing, 0.5f, 0.15f);
+        arr[i] = (D < kparams.b.size()) * kparams.b[ring] * bell(posInRing, 0.5f, 0.15f);
         sum += arr[i];
     }
 
@@ -64,8 +62,7 @@ constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size)
 inline void editPixel(int px, int py, std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha, std::vector<std::uint8_t>& pixels, sf::Texture& texture)
 {
     sf::Vector2f textureSize{ texture.getSize() };
-    if (px >= 0 && px < (int)textureSize.x && py >= 0 && py < (int)textureSize.y
-        && sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
+    if (px >= 0 && px < static_cast<int>(textureSize.x) && py >= 0 && py < static_cast<int>(textureSize.y) && sf::Mouse::isButtonPressed(sf::Mouse::Button::Left))
     {
         const int i = (py * textureSize.x + px) * 4;
         pixels[i] = red;
@@ -114,9 +111,9 @@ inline void paintPopulation(std::vector<std::complex<float>>& cells, std::vector
 }
 
 //incremental update with growth
-inline float growth(float neighbours)
+inline float growth(float U, float m, float s)
 {
-    return bell(neighbours, creature.m, creature.s) * 2 - 1;
+    return bell(U, m, s) * 2 - 1;
 }
 
 inline void complexConvertList(std::vector<float>& in, std::vector<std::complex<float>>& out)
@@ -125,21 +122,39 @@ inline void complexConvertList(std::vector<float>& in, std::vector<std::complex<
         out[i] = std::complex<float>(in[i], 0.0f);
 }
 
-inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::complex<float>>& kernelF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
+inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::vector<std::complex<float>>>& kernelsF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
 {
-    std::vector<std::complex<float>>* writePtr{ nullptr }; 
+    //cells and kernel vectors are all the same size (not kernelsF but the kernels inside of it)
+    unsigned long long vectorSize{ cells.size() };
+    std::vector<std::complex<float>>* writePtr{ nullptr };
     if (cellsPtr == &cells)
         writePtr = &cellsF;
     else
         writePtr = &cells;
 
+    //forward transform the cells then multiply them with every kernerl then transform back
     pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, (*cellsPtr).data(), (*writePtr).data(), 1.f);
-    multiplyLists(*writePtr, kernelF);
-    pocketfft::c2c(shape, stride, stride, axes, pocketfft::BACKWARD, (*writePtr).data(), (*writePtr).data(), 1.f / static_cast<float>(size.x * size.y));
-
-    for (int i{}; i < kernelF.size(); i++)
+    std::vector<float> totalGrowth(vectorSize, 0);
+    for (int k{}; k < kernelsF.size(); k++)
     {
-        (*writePtr)[i] = (*cellsPtr)[i] + (1.f / updateFrequency) * growth((*writePtr)[i].real());
+        std::vector<std::complex<float>> product{};
+        multiplyLists(*writePtr, kernelsF[k], product); //carry out the multiplications
+        pocketfft::c2c(shape, stride, stride, axes, pocketfft::BACKWARD, product.data(), product.data(), 1.f / static_cast<float>(size.x * size.y));
+
+        for (int i{}; i < vectorSize; i++)
+        {
+            totalGrowth[i] += growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
+        }
+    }
+
+    for (int i{}; i < vectorSize; i++)
+    {
+        totalGrowth[i] /= kernelsF.size();
+    }
+
+    for (int i{}; i < vectorSize; i++)
+    {
+        (*writePtr)[i] = (*cellsPtr)[i] + (1.f / updateFrequency) * totalGrowth[i];
         (*writePtr)[i] = std::clamp((*writePtr)[i].real(), 0.f, 1.f);
     }
 
