@@ -4,10 +4,10 @@ int main()
 {
     //set up window
     sf::RenderWindow window(sf::VideoMode::getDesktopMode(), "Lenia", sf::State::Fullscreen);
-    window.setFramerateLimit(120);
+    window.setFramerateLimit(40);
 
     sf::Texture texture;
-    if (!texture.loadFromFile("assets/65white.png"))
+    if (!texture.loadFromFile("assets/256white.png"))
     {
         std::cout << "Failed to load texture\n";
         std::exit(0);
@@ -21,8 +21,8 @@ int main()
 
     sf::Vector2u textureSize{ texture.getSize() };
    
-    float scale{ static_cast<float>(windowSize.y) / static_cast<float>(textureSize.x) };
-    worldSpace.setScale({ scale, scale });
+    float displayScale{ static_cast<float>(windowSize.y) / static_cast<float>(textureSize.x) };
+    worldSpace.setScale({ displayScale, displayScale });
 
     //intialise Kernel
 
@@ -44,12 +44,11 @@ int main()
     }
     
     std::vector<std::uint8_t> pixels( textureSize.x * textureSize.y * 4, 255);
-    std::vector<std::complex<float>> cells(textureSize.x * textureSize.y, 0); 
-    std::vector<std::complex<float>> cellsF(textureSize.x * textureSize.y, 0);
+    std::vector<std::complex<float>> cells(textureSize.x * textureSize.y * creature.channels, 0); 
+    std::vector<std::complex<float>> cellsF(textureSize.x * textureSize.y * creature.channels, 0);
     std::vector<std::complex<float>>* cellsPtr{ &cells };
 
-    //randomisePopulation(*cellsPtr);
-    placeCreature(*cellsPtr, texture);
+    placeCreature(*cellsPtr, textureSize);
     paintPopulation(*cellsPtr, pixels);
     texture.update(pixels.data());
 
@@ -63,10 +62,12 @@ int main()
 
         window.clear(sf::Color::Black);
         window.draw(worldSpace);
+        
         nextGeneration(cells, cellsF, cellsPtr, textureSize, kernelsF, shape, stride, axes);
         //the texture is always written with the pixels data on every frame
         paintPopulation(*cellsPtr, pixels);
         texture.update(pixels.data());
+      
         window.display();
     }
 }

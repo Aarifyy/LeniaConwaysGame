@@ -23,10 +23,11 @@ constexpr int mod(int a, int b) {
 }
 
 //multiply lists and the first list is edited, list should be the same size
-void multiplyLists(std::vector<std::complex<float>>& in, std::vector<std::complex<float>>& other, std::vector<std::complex<float>>& out)
+void multiplyLists(std::vector<std::complex<float>>& in, std::vector<std::complex<float>>& other, std::vector<std::complex<float>>& out, int otherOffset=0)
 {
-    for (int i{}; i < in.size(); i++)
-       out.push_back(in[i] * other[i]);
+    int offset{ static_cast<int>(other.size()) * otherOffset }; //offset it based on the channel (by the world size for every offset)
+    for (int i{ }; i < other.size(); i++)
+       out.push_back(in[i + offset] * other[i]);
 }
 
 constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size, const KernelParams& kparams)
@@ -82,31 +83,47 @@ inline void randomisePopulation(std::vector<float>& cells)
 }
 
 //used to place a creature into the population at the top left corner of the grid
-inline void placeCreature(std::vector<std::complex<float>>& cells, sf::Texture& texture)
+inline void placeCreature(std::vector<std::complex<float>>& cells, sf::Vector2u& textureSize)
 {
-    sf::Vector2f textureSize{ texture.getSize() };
-    int x{};
-    int y{};
-    for (int i{}; i < creature.cells.size(); i++)
+    for (int c{}; c < creature.channels; c++)
     {
-        x = i % creature.width;
-        y = i / creature.width; //you wanna go to the next line if the creatures, row is finished so the creature is placed correctly in the top left of the grid
-        cells[x + y * static_cast<int>(textureSize.x)] = std::complex<float>(creature.cells[i], 0);
+        int x{};
+        int y{};
+        for (int i{}; i < static_cast<int>(round(creature.height * creature.width * scale * scale)); i++)
+        {
+            x = i % static_cast<int>(round(creature.width * scale));
+            y = i / static_cast<int>(round(creature.width * scale)); //you wanna go to the next line if the creatures, row is finished so the creature is placed correctly in the top left of the grid
+            const int srcX{ static_cast<int>(x / scale) };   
+            const int srcY{ static_cast<int>(y / scale) };
+            cells[x + y * static_cast<int>(textureSize.x) + (c * textureSize.x * textureSize.y)] = std::complex<float>(creature.cells[srcX + srcY * creature.width + (c * creature.height * creature.width)], 0);
+        }
     }
 }
 
 //paint the population onto the texture
 inline void paintPopulation(std::vector<std::complex<float>>& cells, std::vector<std::uint8_t>& pixels)
 {
-    for (int i{}; i < cells.size(); i++)
+    if (creature.channels == 1)
     {
-        tinycolormap::Color color{ tinycolormap::GetColor(cells[i].real(), colormapType)};
-
-
-        pixels[4 * i] = static_cast<std::uint8_t>(color.r() * 256);
-        pixels[4 * i + 1] = static_cast<std::uint8_t>(color.g() * 256);
-        pixels[4 * i + 2] = static_cast<std::uint8_t>(color.b() * 256);
-        pixels[4 * i + 3] = 255;
+        for (int i{}; i < cells.size(); i++)
+        {
+            tinycolormap::Color color{ tinycolormap::GetColor(cells[i].real(), colormapType) };
+            pixels[4 * i] = static_cast<std::uint8_t>(color.r() * 255);
+            pixels[4 * i + 1] = static_cast<std::uint8_t>(color.g() * 255);
+            pixels[4 * i + 2] = static_cast<std::uint8_t>(color.b() * 255);
+            pixels[4 * i + 3] = 255;
+        }
+    }
+    else
+    {
+        int worldSize{ static_cast<int>(cells.size() / creature.channels) };
+        for (int i{}; i < worldSize; i++)
+        {
+            pixels[4 * i] = static_cast<std::uint8_t>(cells[i].real() * 255);
+            pixels[4 * i + 1] = static_cast<std::uint8_t>(cells[i + worldSize].real() * 255); //add a worldSize to get to the next channel
+            pixels[4 * i + 2] = static_cast<std::uint8_t>(cells[i + 2 * worldSize].real() * 255);
+            pixels[4 * i + 3] = 255;
+        }
     }
 }
 
@@ -124,8 +141,8 @@ inline void complexConvertList(std::vector<float>& in, std::vector<std::complex<
 
 inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::vector<std::complex<float>>>& kernelsF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
 {
-    //cells and kernel vectors are all the same size (not kernelsF but the kernels inside of it)
-    unsigned long long vectorSize{ cells.size() };
+
+    unsigned long long worldSize{ kernelsF[0].size()};
     std::vector<std::complex<float>>* writePtr{ nullptr };
     if (cellsPtr == &cells)
         writePtr = &cellsF;
@@ -133,26 +150,23 @@ inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<
         writePtr = &cells;
 
     //forward transform the cells then multiply them with every kernerl then transform back
-    pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, (*cellsPtr).data(), (*writePtr).data(), 1.f);
-    std::vector<float> totalGrowth(vectorSize, 0);
+    for (int i{}; i < creature.channels; i++)
+        pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, (*cellsPtr).data() + (i * worldSize), (*writePtr).data() + (i * worldSize), 1.f);
+     
+    std::vector<float> totalGrowth(worldSize * creature.channels, 0);
     for (int k{}; k < kernelsF.size(); k++)
     {
         std::vector<std::complex<float>> product{};
-        multiplyLists(*writePtr, kernelsF[k], product); //carry out the multiplications
+        multiplyLists(*writePtr, kernelsF[k], product, creature.kernels[k].c0); 
         pocketfft::c2c(shape, stride, stride, axes, pocketfft::BACKWARD, product.data(), product.data(), 1.f / static_cast<float>(size.x * size.y));
 
-        for (int i{}; i < vectorSize; i++)
+        for (int i{}; i < worldSize; i++)
         {
-            totalGrowth[i] += growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
+            totalGrowth[i + (worldSize * creature.kernels[k].c1)] += creature.kernels[k].h * growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
         }
     }
 
-    for (int i{}; i < vectorSize; i++)
-    {
-        totalGrowth[i] /= kernelsF.size();
-    }
-
-    for (int i{}; i < vectorSize; i++)
+    for (int i{}; i < worldSize * creature.channels; i++)
     {
         (*writePtr)[i] = (*cellsPtr)[i] + (1.f / updateFrequency) * totalGrowth[i];
         (*writePtr)[i] = std::clamp((*writePtr)[i].real(), 0.f, 1.f);

@@ -15,8 +15,10 @@
 
 //------------------------CONSTANTS-------------------------------------------------------
 //add a convolution with a kernal, size of k should always be (2r + 1)^2
-const Creature& creature{ pattern().at("fish") };
-const int radius{ creature.R };
+//Creature thats going to be placed at the start of the program
+const Creature& creature{ pattern().at("aquarium") };
+const float scale{ 2.f };
+const int radius{ static_cast<int>(round(creature.R * scale)) };
 const int kernelSize{ (2 * radius + 1) * (2 * radius + 1) };
 const float updateFrequency{ creature.T };
 

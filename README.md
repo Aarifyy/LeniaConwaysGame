@@ -83,6 +83,14 @@ Added Multiple kernels, it would be pretty hard to imagine but lets say we had m
 
 ![Fish](images/fish.gif)
 
+Added Multiple Channels split into red green and blue, and during convolution each kernel would have its own source channel and output channel where they read a channel and edit another channel. This makes life forms much more advanced, here is a representation of a life form called the aquarium or Tessellatium either way you can't really find images of this on google as its so niche. My one looks better than the tutorials demo as I ran it on a 265x265 rather than a 64x64. I also introduced a global variable scale which I should've done a long time ago which allows to scale the organism to the correct size in relative to the world so it thrives properly rather than it doing some undefined stuff.
+
+![Aquarium](images/aquarium.gif)
+
+It's really looking like cellular life now with a couple of organisms here an there 
+
+![AquariumLife](images/AquariumLifeForms.png)
+
 ## How it works
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
 
