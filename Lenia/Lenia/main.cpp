@@ -4,10 +4,10 @@ int main()
 {
     //set up window
     sf::RenderWindow window(sf::VideoMode::getDesktopMode(), "Lenia", sf::State::Fullscreen);
-    window.setFramerateLimit(40);
+    window.setFramerateLimit(120);
 
     sf::Texture texture;
-    if (!texture.loadFromFile("assets/256white.png"))
+    if (!texture.loadFromFile(pngFile))
     {
         std::cout << "Failed to load texture\n";
         std::exit(0);
@@ -32,6 +32,8 @@ int main()
 
     std::vector<std::vector<float>> kernels(creature.kernels.size(), std::vector<float>(textureSize.x * textureSize.y, 0));
     std::vector<std::vector<std::complex<float>>> kernelsF{};
+    std::vector<std::complex<float>> convProduct(textureSize.x * textureSize.y, 0);
+    std::vector<float> totalGrowth(textureSize.x * textureSize.y * creature.channels, 0);
     for (const KernelParams& k : creature.kernels)
     {
         std::vector<float> kernel(textureSize.x * textureSize.y, 0);
@@ -63,7 +65,7 @@ int main()
         window.clear(sf::Color::Black);
         window.draw(worldSpace);
         
-        nextGeneration(cells, cellsF, cellsPtr, textureSize, kernelsF, shape, stride, axes);
+        nextGeneration(cells, cellsF, cellsPtr, textureSize, convProduct, totalGrowth, kernelsF, shape, stride, axes);
         //the texture is always written with the pixels data on every frame
         paintPopulation(*cellsPtr, pixels);
         texture.update(pixels.data());

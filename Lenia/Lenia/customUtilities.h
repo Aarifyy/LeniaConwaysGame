@@ -27,7 +27,7 @@ void multiplyLists(std::vector<std::complex<float>>& in, std::vector<std::comple
 {
     int offset{ static_cast<int>(other.size()) * otherOffset }; //offset it based on the channel (by the world size for every offset)
     for (int i{ }; i < other.size(); i++)
-       out.push_back(in[i + offset] * other[i]);
+       out[i] = in[i + offset] * other[i];
 }
 
 constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size, const KernelParams& kparams)
@@ -139,7 +139,7 @@ inline void complexConvertList(std::vector<float>& in, std::vector<std::complex<
         out[i] = std::complex<float>(in[i], 0.0f);
 }
 
-inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::vector<std::complex<float>>>& kernelsF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
+inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::complex<float>>& product, std::vector<float>& totalGrowth, std::vector<std::vector<std::complex<float>>>& kernelsF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
 {
 
     unsigned long long worldSize{ kernelsF[0].size()};
@@ -152,11 +152,12 @@ inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<
     //forward transform the cells then multiply them with every kernerl then transform back
     for (int i{}; i < creature.channels; i++)
         pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, (*cellsPtr).data() + (i * worldSize), (*writePtr).data() + (i * worldSize), 1.f);
-     
-    std::vector<float> totalGrowth(worldSize * creature.channels, 0);
+    
+    for (int i{}; i < worldSize * creature.channels; i++)
+        totalGrowth[i] = 0;
+
     for (int k{}; k < kernelsF.size(); k++)
     {
-        std::vector<std::complex<float>> product{};
         multiplyLists(*writePtr, kernelsF[k], product, creature.kernels[k].c0); 
         pocketfft::c2c(shape, stride, stride, axes, pocketfft::BACKWARD, product.data(), product.data(), 1.f / static_cast<float>(size.x * size.y));
 
