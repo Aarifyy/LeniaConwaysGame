@@ -10,11 +10,11 @@
 #include <utility>
 
 #include <SFML/Graphics.hpp>
-#include <cufft.h>
 
 #include "Creatures.h"
 #include "tinycolormap.h"
 #include "pocketfft_hdronly.h"
+#include "cudaFunctions.h"
 
 //------------------------CONSTANTS-------------------------------------------------------
 //add a convolution with a kernal, size of k should always be (2r + 1)^2
@@ -24,7 +24,7 @@ const float scale{ 2.f };
 const int radius{ static_cast<int>(round(creature.R * scale)) };
 const int kernelSize{ (2 * radius + 1) * (2 * radius + 1) };
 const float updateFrequency{ creature.T };
-constexpr std::string_view pngFile{ "assets/256white.png" };
+constexpr std::string_view pngFile{ "assets/512white.png" };
 
 inline constexpr tinycolormap::ColormapType colormapType{ tinycolormap::ColormapType::Viridis }; //change colour map here, check tinycolormap repo for other types link to it will be in README
 //----------------------------------------------------------------------------------------

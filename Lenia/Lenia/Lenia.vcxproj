@@ -54,6 +54,7 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 13.5.props" />
   </ImportGroup>
   <ImportGroup Label="Shared">
   </ImportGroup>
@@ -116,12 +117,15 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Users\aarif\Libraries\SFML-3.1.0\lib;C:\Users\aarif\Libraries\NVIDIA GPU Computing Toolkit\CUDA\v13.5\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>C:\Users\aarif\Libraries\SFML-3.1.0\lib;C:\Users\aarif\Libraries\NVIDIA GPU Computing Toolkit\CUDA\v13.5\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>sfml-graphics-d.lib;sfml-window-d.lib;sfml-system-d.lib;cudart_static.lib;cufft.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <ProjectReference>
+      <UseLibraryDependencyInputs>false</UseLibraryDependencyInputs>
+    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -137,12 +141,15 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\Users\aarif\Libraries\SFML-3.1.0\lib;C:\Users\aarif\Libraries\NVIDIA GPU Computing Toolkit\CUDA\v13.5\lib</AdditionalLibraryDirectories>
-      <AdditionalDependencies>sfml-graphics.lib;sfml-window.lib;sfml-system.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>C:\Users\aarif\Libraries\SFML-3.1.0\lib;C:\Users\aarif\Libraries\NVIDIA GPU Computing Toolkit\CUDA\v13.5\lib\x64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>sfml-graphics.lib;sfml-window.lib;sfml-system.lib;cudart_static.lib;cufft.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <ProjectReference>
+      <UseLibraryDependencyInputs>false</UseLibraryDependencyInputs>
+    </ProjectReference>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Creatures.cpp" />
@@ -150,6 +157,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Creatures.h" />
+    <CudaCompile Include="cudaFunctions.cu">
+      <FileType>CppHeader</FileType>
+    </CudaCompile>
+    <ClInclude Include="CudaFunctions.h" />
     <ClInclude Include="customUtilities.h" />
     <ClInclude Include="Globals.h" />
     <ClInclude Include="pocketfft_hdronly.h" />
@@ -157,5 +168,6 @@
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 13.5.targets" />
   </ImportGroup>
 </Project>
