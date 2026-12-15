@@ -2,9 +2,6 @@
 
 int main()
 {
-    
-    std::cout << gpuCheck();
-    std::exit(0);
     //set up window
     sf::RenderWindow window(sf::VideoMode::getDesktopMode(), "Lenia", sf::State::Fullscreen);
     window.setFramerateLimit(120);
