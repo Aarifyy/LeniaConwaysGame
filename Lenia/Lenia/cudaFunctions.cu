@@ -87,6 +87,7 @@ void cudaDestroy()
 	cudaFree(d_kernelParams);
 	cudaFree(d_otherWorld);
 	cudaFree(d_totalGrowth);
+	cudaFree(d_tempWorld);
 	cufftDestroy(worldCufftPlan); 
 	cufftDestroy(dataCufftPlan);
 }

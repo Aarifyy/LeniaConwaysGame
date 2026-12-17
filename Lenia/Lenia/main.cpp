@@ -4,7 +4,7 @@ int main()
 {
     //set up window
     sf::RenderWindow window(sf::VideoMode::getDesktopMode(), "Lenia", sf::State::Fullscreen);
-    window.setFramerateLimit(120);
+    window.setFramerateLimit(frameRateLimit);
 
     sf::Texture texture;
     if (!texture.loadFromFile(pngFile))
@@ -49,14 +49,8 @@ int main()
     }
 
     //initialise cuda
-    bool success{ InitCuda(textureSize.y, textureSize.x, creature.channels, creature.kernels.size(), kernelsF, creature) };
-    if (success)
-        std::cout << "INITCUDA: SUCCESS";
-    else
-    {
-        std::cout << "INITCUDA: FAIL";
-        useCuda = false;
-    }
+    InitCuda(textureSize.y, textureSize.x, creature.channels, creature.kernels.size(), kernelsF, creature);
+
 
     placeCreature(*cellsPtr, textureSize);
     paintPopulation(*cellsPtr, pixels);

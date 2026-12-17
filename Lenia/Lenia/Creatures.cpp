@@ -458,11 +458,12 @@ namespace
         c.name = "Orbium";
         c.R = 13;
         c.T = 10;
-        c.m = 0.15f;
-        c.s = 0.015f;
-        c.b = { 1 };
+        c.kernels = {
+            { { 1 }, 0.15f, 0.015f, 1, 1, 0, 0 }
+        };
         c.width = 20;
         c.height = 20;
+        c.channelFuncs = { UpdateFunc::Growth };
         c.channels = 1;
         c.cells = orbiumCells;
         return c;
@@ -474,11 +475,12 @@ namespace
         c.name = "Hydrogeminium";
         c.R = 18;
         c.T = 10;
-        c.m = 0.26f;
-        c.s = 0.036f;
-        c.b = { 0.5f, 1, 0.667f };
+        c.kernels = {
+            { { 0.5f, 1, 0.667f }, 0.26f, 0.036f, 1, 1, 0, 0 }
+        };
         c.width = 55;
         c.height = 51;
+        c.channelFuncs = { UpdateFunc::Growth };
         c.channels = 1;
         c.cells = geminiumCells;
         return c;
@@ -497,6 +499,7 @@ namespace
         };
         c.width = 22;
         c.height = 21;
+        c.channelFuncs = { UpdateFunc::Growth };
         c.channels = 1;
         c.cells = fishCells;
         return c;
@@ -527,6 +530,7 @@ namespace
         };
         c.width = 24;
         c.height = 18;
+        c.channelFuncs = { UpdateFunc::Growth, UpdateFunc::Growth, UpdateFunc::Growth };
         c.channels = 3;
         c.cells = aquariumCells;
         return c;
@@ -538,9 +542,10 @@ namespace
         c.name = "Smooth wanderer";
         c.R = 13;
         c.T = 10;
-        c.m = 0.1f;
-        c.s = 0.005f;
-        c.b = { 3.f / 4.f, 1 };
+        c.kernels = {
+            { { 3.f / 4.f, 1 }, 0.1f, 0.005f, 1, 1, 0, 0 }
+        };
+        c.channelFuncs = { UpdateFunc::Target };   // asymptotic update section
         c.width = 27;
         c.height = 21;
         c.channels = 1;
@@ -571,6 +576,7 @@ namespace
             { { 1 }, 0.471f, 0.1176f, 0.394f, 0.8f, 2, 0 },
             { { 1, 1.f / 12.f }, 0.1f, 0.0573f, 0.14f, 0.62f, 2, 1 }
         };
+        c.channelFuncs = { UpdateFunc::Growth, UpdateFunc::Growth, UpdateFunc::Target };   // target in the blue channel ("Growth or target" section)
         c.width = 28;
         c.height = 29;
         c.channels = 3;
@@ -601,8 +607,10 @@ namespace
             { { 1.f / 4.f, 1, 0 }, 0.393f, 0.1117f, 0.42f, 0.78f, 2, 0 },
             { { 1, 1.f / 12.f }, 0.179f, 0.0906f, 0.23f, 0.84f, 2, 1 }
         };
+        c.clip = ClipMode::Soft;   // soft clip section
         c.width = 45;
         c.height = 39;
+        c.channelFuncs = { UpdateFunc::Growth, UpdateFunc::Growth, UpdateFunc::Growth };
         c.channels = 3;
         c.cells = pacmanCells;
         return c;

@@ -133,6 +133,18 @@ inline float growth(float U, float m, float s)
     return bell(U, m, s) * 2 - 1;
 }
 
+
+inline float target(float U, float m, float s, float A)
+{
+    return bell(U, m, s) - A;
+}
+
+inline float soft_clip(float x, float vmin, float vmax)
+{
+    return 1.f / (1.f + exp(-4.f * (x - 0.5f)));
+}
+
+
 inline void complexConvertList(std::vector<float>& in, std::vector<std::complex<float>>& out)
 {
     for (int i = 0; i < in.size(); ++i)
@@ -167,14 +179,20 @@ inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<
 
             for (int i{}; i < worldSize; i++)
             {
-                totalGrowth[i + (worldSize * creature.kernels[k].c1)] += creature.kernels[k].h * growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
+                if (creature.channelFuncs[creature.kernels[k].c1] == UpdateFunc::Growth)
+                    totalGrowth[i + (worldSize * creature.kernels[k].c1)] += creature.kernels[k].h * growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
+                else
+                    totalGrowth[i + (worldSize * creature.kernels[k].c1)] += creature.kernels[k].h * target(product[i].real(), creature.kernels[k].m, creature.kernels[k].s, (*cellsPtr)[i + (worldSize * creature.kernels[k].c1)].real());
             }
         }
 
         for (int i{}; i < worldSize * creature.channels; i++)
         {
             (*writePtr)[i] = (*cellsPtr)[i] + (1.f / updateFrequency) * totalGrowth[i];
-            (*writePtr)[i] = std::clamp((*writePtr)[i].real(), 0.f, 1.f);
+            if (creature.clip == ClipMode::Hard)
+                (*writePtr)[i] = std::clamp((*writePtr)[i].real(), 0.f, 1.f);
+            else
+                (*writePtr)[i] = soft_clip((*writePtr)[i].real(), 0.f, 1.f);
         }
 
         cellsPtr = writePtr;

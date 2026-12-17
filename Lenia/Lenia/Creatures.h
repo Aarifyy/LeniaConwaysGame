@@ -6,7 +6,22 @@
 #include <string>
 #include <vector>
 
-// One kernel of a multi-kernel / multi-channel creature (e.g. fish, aquarium).
+// How the potential U of a kernel turns into a change of its destination channel (tutorial: "Growth or target")
+enum class UpdateFunc
+{
+    Growth,     // bell(U, m, s) * 2 - 1           added as A + dt * h * growth
+    Target      // bell(U, m, s) - A               asymptotic update, A moves towards bell(U, m, s)
+};
+
+// How the new cell value is kept within 0 - 1 (tutorial: "Soft clip")
+enum class ClipMode
+{
+    Hard,       // clamp(x, 0, 1)
+    Soft        // 1 / (1 + exp(-4 * (x - 0.5)))   logistic sigmoid
+};
+
+// One kernel of a creature. Single kernel creatures (orbium, geminium, wanderer) have exactly one of these,
+// reading from and writing to channel 0.
 struct KernelParams
 {
     std::vector<float> b;   // peak heights of the kernel rings
@@ -24,13 +39,13 @@ struct Creature
     int R{};                // kernel radius
     float T{ 1.f };         // time resolution (dt = 1 / T)
 
-    // single kernel Lenia parameters (orbium, geminium, wanderer)
-    float m{};
-    float s{};
-    std::vector<float> b;
-
-    // multi kernel parameters (fish, aquarium, emitter, pacman)
+    // every Lenia creature's kernels, single kernel creatures included (empty for bosco)
     std::vector<KernelParams> kernels;
+
+    // update function for each channel, one entry per channel, indexed by a kernel's destination channel c1
+    std::vector<UpdateFunc> channelFuncs;
+
+    ClipMode clip{ ClipMode::Hard };      // Soft for pacman
 
     // Larger than Life parameters (bosco only): birth range b1-b2, survival range s1-s2
     int b1{}, b2{}, s1{}, s2{};

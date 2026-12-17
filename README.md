@@ -5,7 +5,6 @@ C++ simulations of artificial life, Windows and visuals built with SFML 3, Enhan
 ## Project
 
 This README contains information about the stages of implementing lenia starting from the basic Conway's Game of life. The lower you go the more interesting it will be and thank you for reading this!
-Go to the bottom for building instructions and credits.
 
 If you want to run this and do not have an NVIDIA GPU (sorry to those with AMD Graphics) set useCuda in globals.h to false and use a smaller world size as computation wouldn't be as fast. note when changing worldSizes by changing the png file to a higher resolution image, you may need to change the scale as well so the creature is a suitable size in relative to the world as some behaviour is undefined when the creature and the world is disproportionate.
 
@@ -92,6 +91,22 @@ Added Multiple Channels split into red green and blue, and during convolution ea
 It's really looking like cellular life now with a couple of organisms here an there 
 
 ![AquariumLife](images/AquariumLifeForms.png)
+
+## Asymptotic Upddate
+
+This changes lenia from updating the world with more than just a growth function. Implemented the target function you can see the creature called the wanderer who uses 1 kernel, 1 channel but uses the target function for updates instead of the growth function, this target function isn't that much different to the growth function but simple changes makes big differences in lenia.
+
+![Wanderer](images/wanderer.gif)
+
+Back to multi channel and multi kernel lenia you can bring in the asymptotic update and have different channels use different update functions, the smooth glider gun takes advantage of this giving a creature that looks like it emits smaller creatures looking pretty similar to the gliders in larger than life.
+
+![SmoothGliderGun](images/SmoothGliderGun.gif)
+
+introducing something called soft clipping, which instead of snapping whatevers greater or less than one into either 1 or 0, the function works in a way as you approach +inf the function approaches 1, and -inf it approaches -1, but the graph is basically at 1 when x = 2, and -1 when x = -1, so the gradient is most dominant between x = -1 and x = 2. anyway a creature called pacman uses this soft clipping to achieve something that looks like a blob going around eating donuts.
+
+![Pacman](images/pacman.gif)
+
+That sums up most of the current creatures out there.
 
 ## How it works
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
