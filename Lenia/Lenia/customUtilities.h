@@ -23,14 +23,14 @@ constexpr int mod(int a, int b) {
 }
 
 //multiply lists and the first list is edited, list should be the same size
-void multiplyLists(std::vector<std::complex<float>>& in, std::vector<std::complex<float>>& other, std::vector<std::complex<float>>& out, int otherOffset=0)
+void multiplyLists(std::vector<std::complex<float>>& in, std::span<std::complex<float>> other, std::vector<std::complex<float>>& out, int otherOffset=0)
 {
     int offset{ static_cast<int>(other.size()) * otherOffset }; //offset it based on the channel (by the world size for every offset)
     for (int i{ }; i < other.size(); i++)
        out[i] = in[i + offset] * other[i];
 }
 
-constexpr void initialiseKernel(std::vector<float>& kernel, sf::Vector2u& size, const KernelParams& kparams)
+constexpr void initialiseKernel(std::vector<std::complex<float>>& kernel, sf::Vector2u& size, const KernelParams& kparams)
 {
     float sum{};
     std::vector<float> arr((2 * radius + 1) * (2 * radius + 1), 0);
@@ -139,41 +139,46 @@ inline void complexConvertList(std::vector<float>& in, std::vector<std::complex<
         out[i] = std::complex<float>(in[i], 0.0f);
 }
 
-inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::complex<float>>& product, std::vector<float>& totalGrowth, std::vector<std::vector<std::complex<float>>>& kernelsF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
+inline void nextGeneration(std::vector<std::complex<float>>& cells, std::vector<std::complex<float>>& cellsF, std::vector<std::complex<float>>*& cellsPtr, sf::Vector2u size, std::vector<std::complex<float>>& product, std::vector<float>& totalGrowth, std::vector<std::complex<float>>& kernelsF, pocketfft::shape_t& shape, pocketfft::stride_t& stride, pocketfft::shape_t& axes)
 {
-
-    unsigned long long worldSize{ kernelsF[0].size()};
-    std::vector<std::complex<float>>* writePtr{ nullptr };
-    if (cellsPtr == &cells)
-        writePtr = &cellsF;
+    if (useCuda)
+        cudaNextGen(*cellsPtr, size.y, size.x, creature.channels, creature.kernels.size(), updateFrequency); //no need to swap pointers as the world is going to be copied over to gpu vram
     else
-        writePtr = &cells;
-
-    //forward transform the cells then multiply them with every kernerl then transform back
-    for (int i{}; i < creature.channels; i++)
-        pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, (*cellsPtr).data() + (i * worldSize), (*writePtr).data() + (i * worldSize), 1.f);
-    
-    for (int i{}; i < worldSize * creature.channels; i++)
-        totalGrowth[i] = 0;
-
-    for (int k{}; k < kernelsF.size(); k++)
     {
-        multiplyLists(*writePtr, kernelsF[k], product, creature.kernels[k].c0); 
-        pocketfft::c2c(shape, stride, stride, axes, pocketfft::BACKWARD, product.data(), product.data(), 1.f / static_cast<float>(size.x * size.y));
+        std::vector<std::complex<float>>* writePtr{ nullptr };
+        if (cellsPtr == &cells)
+            writePtr = &cellsF;
+        else
+            writePtr = &cells;
 
-        for (int i{}; i < worldSize; i++)
+        unsigned long long worldSize{ cells.size() / creature.channels };
+        int kernelCount{ static_cast<int>(kernelsF.size() / worldSize) };
+        //forward transform the cells then multiply them with every kernerl then transform back
+        for (int i{}; i < creature.channels; i++)
+            pocketfft::c2c(shape, stride, stride, axes, pocketfft::FORWARD, (*cellsPtr).data() + (i * worldSize), (*writePtr).data() + (i * worldSize), 1.f);
+
+        for (int i{}; i < worldSize * creature.channels; i++)
+            totalGrowth[i] = 0;
+
+        for (int k{}; k < kernelCount; k++)
         {
-            totalGrowth[i + (worldSize * creature.kernels[k].c1)] += creature.kernels[k].h * growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
+            multiplyLists(*writePtr, std::span(kernelsF.data() + k * worldSize, worldSize), product, creature.kernels[k].c0);
+            pocketfft::c2c(shape, stride, stride, axes, pocketfft::BACKWARD, product.data(), product.data(), 1.f / static_cast<float>(size.x * size.y));
+
+            for (int i{}; i < worldSize; i++)
+            {
+                totalGrowth[i + (worldSize * creature.kernels[k].c1)] += creature.kernels[k].h * growth(product[i].real(), creature.kernels[k].m, creature.kernels[k].s);
+            }
         }
-    }
 
-    for (int i{}; i < worldSize * creature.channels; i++)
-    {
-        (*writePtr)[i] = (*cellsPtr)[i] + (1.f / updateFrequency) * totalGrowth[i];
-        (*writePtr)[i] = std::clamp((*writePtr)[i].real(), 0.f, 1.f);
-    }
+        for (int i{}; i < worldSize * creature.channels; i++)
+        {
+            (*writePtr)[i] = (*cellsPtr)[i] + (1.f / updateFrequency) * totalGrowth[i];
+            (*writePtr)[i] = std::clamp((*writePtr)[i].real(), 0.f, 1.f);
+        }
 
-    cellsPtr = writePtr;
+        cellsPtr = writePtr;
+    }
 }
 
 #endif
