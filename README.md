@@ -1,11 +1,13 @@
 # Cellular Automata: Conway's Game of Life & Lenia
 
-C++ simulations of artificial life, Windows and visuals built with SFML 3.
+C++ simulations of artificial life, Windows and visuals built with SFML 3, Enhanced with CUDA.
 
 ## Project
 
 This README contains information about the stages of implementing lenia starting from the basic Conway's Game of life. The lower you go the more interesting it will be and thank you for reading this!
 Go to the bottom for building instructions and credits.
+
+If you want to run this and do not have an NVIDIA GPU (sorry to those with AMD Graphics) set useCuda in globals.h to false and use a smaller world size as computation wouldn't be as fast. note when changing worldSizes by changing the png file to a higher resolution image, you may need to change the scale as well so the creature is a suitable size in relative to the world as some behaviour is undefined when the creature and the world is disproportionate.
 
 ### Conway's Game of Life
 
@@ -95,12 +97,20 @@ It's really looking like cellular life now with a couple of organisms here an th
 I use SFML, for the window and the drawing. First I get a texture of a certain size, perfomance drops with larger textures as the texture determines the number of cells within the grid. For conways game of life a simple conditional statement is enough to get it running, but working towards lenia starting off with larger than life (check ltl-working tag) which generalises conways game of life by using convolution with kernels. Running the larger than life on a 256x256 grid was a little slow as the framerate cap was set to 60 but the ticks were happening much slower. Looking to use CUDA in order to speed up calculations and make it more efficient and fast.
 
 ## Performance
-This is for when the lenia side is finished and as I introduce more pixels the program will slow down and will require optimisations and some GPU programming.
+Benchmarked with the Tessellatium gyrans (aquarium) creature: 3 channels, 15 kernels, kernel radius 120 (scale 10). Release build, average time per simulation step with no rendering.
 
-| Version | Grid | Time per step |
-|---|---|---|
-| Naive CPU | 256×256 | [x] ms |
-(GPU versions coming: OpenMP, CUDA, HIP)
+| Grid | CPU (pocketfft, 1 thread) | GPU (CUDA + cuFFT) | Speedup |
+|---|---|---|---|
+| 256×256 | 16.3 ms | 0.64 ms | **25×** |
+| 512×512 | 101.8 ms | 3.39 ms | **30×** |
+| 1024×1024 | 439.1 ms | 13.97 ms | **31×** |
+| 2048×2048 | 3494 ms | 74.8 ms | **47×** |
+
+At 1024×1024 the CPU manages about 2 steps per second, while the GPU runs at about 70, which is what makes the large smooth worlds possible. The GPU times include copying the world to the GPU and back every step, so there is still room to go faster by keeping everything on the GPU.
+
+The GPU output matches the CPU: after 10 steps from the same start, the largest difference in any cell is under 1e-5 at every grid size, which is just floating point rounding.
+
+Hardware: AMD Ryzen 7 8845HS (CPU), NVIDIA RTX 4050 Laptop GPU.
 
 ## Building
 - Windows, Visual Studio 2022 or later

@@ -27,7 +27,7 @@ const int radius{ static_cast<int>(round(creature.R * scale)) };
 const int kernelSize{ (2 * radius + 1) * (2 * radius + 1) };
 const float updateFrequency{ creature.T };
 
-bool useCuda{ true };
+bool useCuda{ false };
 
 constexpr std::string_view pngFile{ "assets/1024white.png" };
 inline constexpr tinycolormap::ColormapType colormapType{ tinycolormap::ColormapType::Viridis }; //change colour map here, check tinycolormap repo for other types link to it will be in README
