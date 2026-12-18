@@ -19,9 +19,12 @@ cufftComplex* d_kernelsF{};
 kernelParamsGpu* d_kernelParams{};
 cufftHandle worldCufftPlan{}; //plan to carry out ffts for as many channels there are
 cufftHandle dataCufftPlan{}; //need a seperate plan so it can carry out as many ffts as there are kernels
+//Asymptotic Update
+__device__ ClipMode d_softClip{};
+__device__ UpdateFunc d_uc[3];
 
 
-__global__ void cudaConvolve(cufftComplex* world, cufftComplex* data, cufftComplex* kernels, kernelParamsGpu* kernelParams, int worldSize, int kernelCount)
+__global__ void cudaConvolve(cufftComplex* world, cufftComplex* data, cufftComplex* kernels, kernelParamsGpu* kernelParams, int worldSize, std::uint8_t kernelCount)
 {
 	unsigned int i{ blockIdx.x * blockDim.x + threadIdx.x }; //think of this as an iterator for kernels, where each kernel is contiguously orded in worldSize amount of elements
 	if (i >= worldSize * kernelCount) return; //out of range
@@ -33,7 +36,7 @@ __global__ void cudaConvolve(cufftComplex* world, cufftComplex* data, cufftCompl
 	data[i] = cufftComplex{ a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x }; //complex multiplication
 }
 
-__global__ void cudaGrowth(float* totalGrowth, cufftComplex* data, kernelParamsGpu* kernelParams, int worldSize, int kernelCount)
+__global__ void cudaGrowth(float* totalGrowth, cufftComplex* world, cufftComplex* data, kernelParamsGpu* kernelParams, int worldSize, std::uint8_t kernelCount)
 {
 	unsigned int i{ blockIdx.x * blockDim.x + threadIdx.x }; //iterator for data
 	if (i >= worldSize * kernelCount) return; //out of range
@@ -41,18 +44,33 @@ __global__ void cudaGrowth(float* totalGrowth, cufftComplex* data, kernelParamsG
 	unsigned int channelIndex{ i % worldSize }; //denotes the index of the current kernel/channel
 	unsigned int k{ i / worldSize }; //denotes which kernel were in
 	data[i].x /= worldSize; data[i].y /= worldSize; //normalise data before its used as the ifft doesnt do this
-	float growth{ (expf(-(((data[i].x - kernelParams[k].m) / kernelParams[k].s) * ((data[i].x - kernelParams[k].m) / kernelParams[k].s)) / 2) * 2.f - 1.f) };
-	atomicAdd(&totalGrowth[kernelParams[k].c1 * worldSize + channelIndex], kernelParams[k].h * growth);
+
+	if (d_uc[kernelParams[k].c1] == UpdateFunc::Growth)
+	{
+		float growth{ (expf(-(((data[i].x - kernelParams[k].m) / kernelParams[k].s) * ((data[i].x - kernelParams[k].m) / kernelParams[k].s)) / 2) * 2.f - 1.f) };
+		atomicAdd(&totalGrowth[kernelParams[k].c1 * worldSize + channelIndex], kernelParams[k].h * growth);
+	}
+	else
+	{
+		float growth{ (expf(-(((data[i].x - kernelParams[k].m) / kernelParams[k].s) * ((data[i].x - kernelParams[k].m) / kernelParams[k].s)) / 2) - world[i + (worldSize * kernelParams[k].c1)].x)};
+		atomicAdd(&totalGrowth[kernelParams[k].c1 * worldSize + channelIndex], kernelParams[k].h * growth);
+	}
 }
 
-__global__ void cudaAddGrowth(cufftComplex* world, cufftComplex* otherWorld, float* totalGrowth, int worldSize, int channels, float updateFrequency)
+__global__ void cudaAddGrowth(cufftComplex* world, cufftComplex* otherWorld, float* totalGrowth, int worldSize, std::uint8_t channels, float updateFrequency)
 {
 	unsigned int i{ blockIdx.x * blockDim.x + threadIdx.x };
 	if (i >= worldSize * channels) return; //get rid of all of the threads that have calculated total growth but will go out of range for the next part
-	otherWorld[i] = cufftComplex{ __saturatef(world[i].x + (1.f / updateFrequency) * totalGrowth[i]), 0.f };
+
+	otherWorld[i] = cufftComplex{ world[i].x + (1.f / updateFrequency) * totalGrowth[i], 0.f };
+	if (d_softClip == ClipMode::Hard)
+		otherWorld[i] = cufftComplex{ __saturatef(otherWorld[i].x), 0.f };
+	else
+		otherWorld[i] = cufftComplex{ 1.f / (1.f + expf(-4.f * (otherWorld[i].x - 0.5f))) };
+
 }
 
-bool InitCuda(int H, int W, int channels, int kernels, std::vector<std::complex<float>>& kernelsF, const Creature& creature)
+void InitCuda(int H, int W, std::uint8_t channels, std::uint8_t kernels, std::vector<std::complex<float>>& kernelsF, const Creature& creature)
 {
 	int worldSize{ H * W };
 	checkError(cudaMalloc(&d_world, static_cast<size_t>(worldSize * channels * sizeof(cufftComplex))), "1");
@@ -76,7 +94,8 @@ bool InitCuda(int H, int W, int channels, int kernels, std::vector<std::complex<
 
 	checkError(cudaMemcpy(d_kernelParams, h_kernelParamsGpu.data(), static_cast<size_t>(creature.kernels.size() * sizeof(kernelParamsGpu)), cudaMemcpyHostToDevice), "11");
 
-	return true;
+	cudaMemcpyToSymbol(d_softClip, &creature.clip, sizeof(ClipMode));
+	cudaMemcpyToSymbol(d_uc, creature.channelFuncs.data(), sizeof(UpdateFunc) * 3);
 }
 
 void cudaDestroy()
@@ -92,7 +111,7 @@ void cudaDestroy()
 	cufftDestroy(dataCufftPlan);
 }
 
-void cudaNextGen(std::vector<std::complex<float>>& world, int H, int W, int channels, int kernels, float updateFrequency)
+void cudaNextGen(std::vector<std::complex<float>>& world, int H, int W, std::uint8_t channels, std::uint8_t kernels, float updateFrequency)
 {
 	int worldSize{ H * W };
 	checkError(cudaMemcpy(d_world, world.data(), static_cast<size_t>(sizeof(cufftComplex) * channels * worldSize), cudaMemcpyHostToDevice), "12");
@@ -103,11 +122,10 @@ void cudaNextGen(std::vector<std::complex<float>>& world, int H, int W, int chan
 	checkFFT(cufftExecC2C(dataCufftPlan, d_data, d_data, CUFFT_INVERSE), "14");
 
 	checkError(cudaMemset(d_totalGrowth, 0, static_cast<size_t>(sizeof(float) * worldSize * channels)), "15");
-	cudaGrowth << <(worldSize * kernels + 255) / 256, 256 >> > (d_totalGrowth, d_data, d_kernelParams, worldSize, kernels);
+	cudaGrowth << <(worldSize * kernels + 255) / 256, 256 >> > (d_totalGrowth, d_world, d_data, d_kernelParams, worldSize, kernels);
 	checkError(cudaGetLastError(), "cudaGrowth");
 	cudaAddGrowth << <(worldSize * channels + 255) / 256, 256 >> > (d_world, d_otherWorld, d_totalGrowth, worldSize, channels, updateFrequency);
 	checkError(cudaGetLastError(), "cudaAddGrowth");
-
 	checkError(cudaMemcpy(world.data(), d_otherWorld, static_cast<size_t>(sizeof(std::complex<float>) * channels * worldSize), cudaMemcpyDeviceToHost), "16");
 }
 

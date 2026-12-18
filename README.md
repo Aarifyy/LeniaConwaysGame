@@ -8,6 +8,8 @@ This README contains information about the stages of implementing lenia starting
 
 If you want to run this and do not have an NVIDIA GPU (sorry to those with AMD Graphics) set useCuda in globals.h to false and use a smaller world size as computation wouldn't be as fast. note when changing worldSizes by changing the png file to a higher resolution image, you may need to change the scale as well so the creature is a suitable size in relative to the world as some behaviour is undefined when the creature and the world is disproportionate.
 
+All creatures listed at the bottom of the creatures.cpp file should work except from bosco because it isnt supported, otherwise have fun messing around with the settings.
+
 ### Conway's Game of Life
 
 

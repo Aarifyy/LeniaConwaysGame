@@ -9,9 +9,9 @@
 #include "Creatures.h"
 
 
-bool InitCuda(int H, int W, int channels, int kernels, std::vector<std::complex<float>>& kernelsF, const Creature& creature);
+void InitCuda(int H, int W, std::uint8_t channels, std::uint8_t kernels, std::vector<std::complex<float>>& kernelsF, const Creature& creature);
 
-void cudaNextGen(std::vector<std::complex<float>>& world, int H, int W, int channels, int kernels, float updateFrequency);
+void cudaNextGen(std::vector<std::complex<float>>& world, int H, int W, std::uint8_t channels, std::uint8_t kernels, float updateFrequency);
 
 void cudaDestroy();
 
